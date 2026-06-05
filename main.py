@@ -44,34 +44,37 @@ class AnonymizeWorker(QThread):
             
             for i, page in enumerate(doc):
                 # Trouver toutes les occurrences de chaque terme
-                all_rects = []
+                matches = []  # Liste de (rect, term)
                 for term in self.terms:
                     if term and term.strip():
                         try:
                             rectangles = page.search_for(term)
-                            all_rects.extend(rectangles)
+                            for rect in rectangles:
+                                matches.append((rect, term))
                         except:
                             pass
 
-                # Stocker les rectangles avant modification
-                stored_rects = list(all_rects)
+                # Stocker les correspondances avant modification
+                stored_matches = list(matches)
 
                 # Ajouter des annotations de redaction pour chaque occurrence
-                for rect in stored_rects:
+                for rect, _ in stored_matches:
                     page.add_redact_annot(rect)
                 
                 # Appliquer les redactions (supprime le texte)
-                if stored_rects:
+                if stored_matches:
                     page.apply_redactions()
                 
                 # Insérer le texte de remplacement (aligné sur la ligne de base)
-                for rect in stored_rects:
+                for rect, term in stored_matches:
                     fontsize = rect.height - 4
                     if fontsize < 6:
                         fontsize = 6
+                    # Remplacer chaque caractère par *
+                    replacement_text = "*" * len(term)
                     page.insert_text(
                         (rect.x0 + 1, rect.y1 - 2),
-                        self.replacement,
+                        replacement_text,
                         fontsize=fontsize,
                         fontname="helv",
                         color=(0, 0, 0)
@@ -114,34 +117,37 @@ class PDFAnonymizer:
 
             for page in doc:
                 # Trouver toutes les occurrences de chaque terme
-                all_rects = []
+                matches = []  # Liste de (rect, term)
                 for term in terms:
                     if term and term.strip():
                         try:
                             rectangles = page.search_for(term)
-                            all_rects.extend(rectangles)
+                            for rect in rectangles:
+                                matches.append((rect, term))
                         except:
                             pass
 
-                # Stocker les rectangles avant modification
-                stored_rects = list(all_rects)
+                # Stocker les correspondances avant modification
+                stored_matches = list(matches)
 
                 # Ajouter des annotations de redaction pour chaque occurrence
-                for rect in stored_rects:
+                for rect, _ in stored_matches:
                     page.add_redact_annot(rect)
                 
                 # Appliquer les redactions (supprime le texte)
-                if stored_rects:
+                if stored_matches:
                     page.apply_redactions()
                 
                 # Insérer le texte de remplacement (aligné sur la ligne de base)
-                for rect in stored_rects:
+                for rect, term in stored_matches:
                     fontsize = rect.height - 4
                     if fontsize < 6:
                         fontsize = 6
+                    # Remplacer chaque caractère par *
+                    replacement_text = "*" * len(term)
                     page.insert_text(
                         (rect.x0 + 1, rect.y1 - 2),
-                        replacement,
+                        replacement_text,
                         fontsize=fontsize,
                         fontname="helv",
                         color=(0, 0, 0)
