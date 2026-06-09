@@ -30,12 +30,11 @@ class AnonymizeWorker(QThread):
     progress_signal = pyqtSignal(int)
     finished_signal = pyqtSignal(bool, str)
     
-    def __init__(self, input_path: str, output_path: str, terms: list[str], replacement: str):
+    def __init__(self, input_path: str, output_path: str, terms: list[str]):
         super().__init__()
         self.input_path = input_path
         self.output_path = output_path
         self.terms = terms
-        self.replacement = replacement
     
     def run(self):
         try:
@@ -98,16 +97,15 @@ class PDFAnonymizer:
     """Gère l'anonymisation des fichiers PDF."""
 
     @staticmethod
-    def anonymize(input_path: str, output_path: str, terms: list[str], replacement: str) -> bool:
+    def anonymize(input_path: str, output_path: str, terms: list[str]) -> bool:
         """
-        Anonymise un PDF en remplaçant tous les termes par le masque.
+        Anonymise un PDF en remplaçant chaque caractère des termes par *.
         Recherche insensible à la casse.
 
         Args:
             input_path: Chemin du PDF d'entrée
             output_path: Chemin du PDF de sortie
             terms: Liste des termes à anonymiser
-            replacement: Texte de remplacement
 
         Returns:
             True si succès, False sinon
@@ -219,16 +217,6 @@ class MainWindow(QMainWindow):
         terms_group.addWidget(QLabel("<b>2. Informations à anonymiser</b>"))
         terms_group.addWidget(self.terms_edit)
 
-        # Section: Texte de remplacement
-        replacement_group = QHBoxLayout()
-        replacement_group.setSpacing(10)
-
-        self.replacement_edit = QLineEdit("[ANONYME]")
-        self.replacement_edit.setPlaceholderText("Texte de remplacement")
-
-        replacement_group.addWidget(QLabel("Remplacer par:"))
-        replacement_group.addWidget(self.replacement_edit, stretch=1)
-
         # Section: Action et statut
         action_group = QVBoxLayout()
         action_group.setSpacing(10)
@@ -255,7 +243,6 @@ class MainWindow(QMainWindow):
         # Assemblage
         layout.addLayout(pdf_group)
         layout.addLayout(terms_group)
-        layout.addLayout(replacement_group)
         layout.addLayout(action_group)
         layout.addStretch()
 
@@ -285,10 +272,6 @@ class MainWindow(QMainWindow):
         if not terms:
             QMessageBox.warning(self, "Erreur", "Aucun terme à anonymiser spécifié.")
             return
-
-        replacement = self.replacement_edit.text()
-        if not replacement:
-            replacement = "[ANONYME]"
 
         # Demander où enregistrer
         file_dialog = QFileDialog()
@@ -325,7 +308,7 @@ class MainWindow(QMainWindow):
         self.status_label.setStyleSheet("color: #0066cc;")
         
         # Créer et démarrer le worker
-        self.worker = AnonymizeWorker(self.input_path, output_path, terms, replacement)
+        self.worker = AnonymizeWorker(self.input_path, output_path, terms)
         self.worker.progress_signal.connect(self._update_progress)
         self.worker.finished_signal.connect(self._on_anonymize_finished)
         self.worker.start()
